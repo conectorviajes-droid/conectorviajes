@@ -52,10 +52,19 @@ def nombres_ciudades():
 def buscar(origen, token):
     q = urllib.parse.urlencode({
         "origin": origen, "currency": "usd", "one_way": "false", "unique": "true",
-        "sorting": "price", "limit": 60, "page": 1, "market": ORIGENES[origen]["p"].lower(),
+        "sorting": "price", "limit": 300, "page": 1, "market": ORIGENES[origen]["p"].lower(),
     })
     url = "https://api.travelpayouts.com/aviasales/v3/prices_for_dates?" + q
     return get_json(url, {"X-Access-Token": token, "User-Agent": "conector-ofertas"}).get("data", [])
+
+
+def paises_es():
+    """Nombre en castellano de cada país (AR -> Argentina)."""
+    try:
+        return {c["code"]: c.get("name") or c["code"] for c in get_json("https://api.travelpayouts.com/data/es/countries.json")}
+    except Exception as e:
+        log("sin nombres de países:", e)
+        return {}
 
 
 def tasas():
@@ -71,7 +80,8 @@ def tasas():
 def armar(token):
     conocidos = destinos_de_la_pagina()
     ciudades = nombres_ciudades()
-    salida = {"actualizado": datetime.datetime.now(datetime.timezone.utc).isoformat(), "moneda": "USD", "tasas": tasas(), "origenes": {}}
+    salida = {"actualizado": datetime.datetime.now(datetime.timezone.utc).isoformat(), "moneda": "USD", "tasas": tasas(),
+              "paises": paises_es(), "origenes": {}}
     hoy = (datetime.date.today() + datetime.timedelta(days=3)).isoformat()
     import time
     for cod, info in ORIGENES.items():
@@ -95,7 +105,15 @@ def armar(token):
                 "escalas": f.get("transfers", 0), "aerolinea": f.get("airline", ""),
                 "link": link, "conocido": d in conocidos,
                 "afuera": ciudades.get(d, ("", "?"))[1] != ciudades.get(cod, ("", "!"))[1],
+                "pp": ciudades.get(d, ("", ""))[1],
             })
+        # todos los destinos (uno por ciudad, el más barato), para "¿A dónde puedo ir?" agrupado por país
+        vistos, todas = set(), []
+        for o in sorted(ofertas, key=lambda o: o["precio"]):
+            if o["d"] in vistos:
+                continue
+            vistos.add(o["d"])
+            todas.append({k: o[k] for k in ("d", "ciudad", "precio", "ida", "vuelta", "escalas", "pp")})
         # mezcla: hasta 10 viajes al exterior y 6 dentro del país; primero los que tienen foto
         orden = lambda o: (not o["conocido"], o["precio"])
         afuera = sorted([o for o in ofertas if o["afuera"]], key=orden)[:10]
@@ -104,7 +122,7 @@ def armar(token):
         for o in ofertas:
             o.pop("conocido", None); o.pop("afuera", None)
         if ofertas:
-            salida["origenes"][cod] = {"nombre": nombre, "ofertas": ofertas}
+            salida["origenes"][cod] = {"nombre": nombre, "pais": info["p"], "ofertas": ofertas, "todas": todas}
         log(cod, len(ofertas), "ofertas")
     return salida
 
@@ -121,8 +139,9 @@ if __name__ == "__main__":
     for cod, og in datos["origenes"].items():
         with open(os.path.join(carpeta, cod + ".json"), "w", encoding="utf-8") as f:
             json.dump(og, f, ensure_ascii=False, separators=(",", ":"))
-    indice = {"actualizado": datos["actualizado"], "moneda": "USD", "tasas": datos["tasas"],
-              "origenes": {c: og["nombre"] for c, og in datos["origenes"].items()}}
+    indice = {"actualizado": datos["actualizado"], "moneda": "USD", "tasas": datos["tasas"], "paises": datos["paises"],
+              "origenes": {c: og["nombre"] for c, og in datos["origenes"].items()},
+              "pais_origen": {c: og["pais"] for c, og in datos["origenes"].items()}}
     with open(os.path.join(carpeta, "index.json"), "w", encoding="utf-8") as f:
         json.dump(indice, f, ensure_ascii=False, separators=(",", ":"))
     log("ofertas actualizadas:", len(datos["origenes"]), "ciudades")

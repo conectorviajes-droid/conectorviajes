@@ -40,7 +40,7 @@ h1{font-size:clamp(26px,5vw,38px);line-height:1.15;margin:28px 0 8px}
 .precio{text-align:right;white-space:nowrap}.precio b{color:var(--sun);font-size:22px}
 .btn{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;margin-top:4px}
 .cta{background:var(--soft);border-radius:16px;padding:18px;margin:0 0 28px}
-h2{font-size:20px;margin:28px 0 10px}.otras{columns:2 180px;padding:0;list-style:none;margin:0 0 40px}.otras li{margin:3px 0}
+h2{font-size:20px;margin:28px 0 10px}h2.pais{margin:26px 0 10px}h2.pais small{font-size:14px;font-weight:500;color:var(--muted)}.otras{columns:2 180px;padding:0;list-style:none;margin:0 0 40px}.otras li{margin:3px 0}
 footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;padding:20px 0 40px}
 """
 
@@ -50,21 +50,30 @@ LOGO = ('<svg width="34" height="20" viewBox="0 0 40 24" aria-hidden="true"><def
         'fill="none" stroke="url(#g)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>')
 
 
-def pagina(cod, nombre, ofertas, todas, actualizado):
+def pagina(cod, nombre, ofertas, todas, actualizado, paises=None, pais_origen=""):
+    paises = paises or {}
     e = html.escape
     titulo = f"Vuelos baratos desde {nombre}: ofertas de hoy | Conector"
     minimo = min(o["precio"] for o in ofertas)
-    desc = (f"Ofertas reales de vuelos desde {nombre}, actualizadas cada 6 horas. Ida y vuelta desde USD {minimo}: "
+    desc = (f"Ofertas reales de vuelos desde {nombre} a {len(ofertas)} destinos, ordenadas por país y actualizadas cada 6 horas. Ida y vuelta desde USD {minimo}: "
             + ", ".join(o["ciudad"] for o in ofertas[:5]) + " y más.")
     url = f"{SITIO}/vuelos/{slug(nombre)}/"
-    filas = []
-    for o in ofertas:
+    def fila(o):
         esc = "Sin escalas" if not o.get("escalas") else f'{o["escalas"]} escala' + ("s" if o["escalas"] > 1 else "")
         ver = f'/?flightSearch={cod}{ddmm(o["ida"])}{o["d"]}{ddmm(o["vuelta"])}1#vuelos'
-        filas.append(
-            f'<li class="of"><div><b>{e(o["ciudad"])}</b><small>{fecha(o["ida"])} → {fecha(o["vuelta"])} · {esc}</small></div>'
-            f'<div class="precio"><small>ida y vuelta desde</small><b>USD {o["precio"]}</b><br>'
-            f'<a class="btn" href="{e(ver)}" rel="nofollow">Ver pasajes</a></div></li>')
+        return (f'<li class="of"><div><b>{e(nombre)} → {e(o["ciudad"])}</b><small>{fecha(o["ida"])} → {fecha(o["vuelta"])} · {esc}</small></div>'
+                f'<div class="precio"><small>ida y vuelta desde</small><b>USD {o["precio"]}</b><br>'
+                f'<a class="btn" href="{e(ver)}" rel="nofollow">Ver pasajes</a></div></li>')
+    # agrupadas por país: primero el propio país, después los demás del más barato al más caro
+    grupos = {}
+    for o in ofertas:
+        grupos.setdefault(o.get("pp") or "", []).append(o)
+    orden = sorted(grupos, key=lambda c: (c != pais_origen, min(x["precio"] for x in grupos[c])))
+    bloques = []
+    for c in orden:
+        pais = paises.get(c, "Otros destinos") if c else "Otros destinos"
+        bloques.append(f'<h2 class="pais">{e(pais)} <small>{len(grupos[c])} destino{"s" if len(grupos[c]) > 1 else ""} · desde USD {min(x["precio"] for x in grupos[c])}</small></h2>'
+                       f'<ul class="lista">{"".join(fila(o) for o in grupos[c])}</ul>')
     otras = "".join(f'<li><a href="/vuelos/{slug(n)}/">Vuelos desde {e(n)}</a></li>' for c, n in todas if c != cod)
     ld = {"@context": "https://schema.org", "@type": "ItemList", "name": f"Vuelos baratos desde {nombre}",
           "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": f'{nombre} a {o["ciudad"]} desde USD {o["precio"]}'}
@@ -80,7 +89,7 @@ def pagina(cod, nombre, ofertas, todas, actualizado):
 <body><header><div class="wrap"><a class="brand" href="/">{LOGO}Conector</a><a href="/#vuelos">Buscar vuelos</a></div></header>
 <main class="wrap"><h1>Vuelos baratos desde {e(nombre)}</h1>
 <p class="sub">Ofertas reales de ida y vuelta, actualizadas el {act}. Los precios cambian todo el tiempo: tocá "Ver pasajes" para ver el precio de hoy en tu moneda.</p>
-<ul class="lista">{"".join(filas)}</ul>
+{"".join(bloques)}
 <div class="cta"><b>¿No ves tu destino?</b> Buscá cualquier vuelo desde {e(nombre)} y compará todas las aerolíneas en un solo lugar.<br>
 <a class="btn" href="/#vuelos">Buscar vuelos</a></div>
 <h2>Vuelos baratos desde otras ciudades</h2><ul class="otras">{otras}</ul></main>
@@ -98,13 +107,14 @@ def main():
         ruta = os.path.join(carpeta, cod + ".json")
         if not os.path.exists(ruta):
             continue
-        ofertas = json.load(open(ruta, encoding="utf-8")).get("ofertas", [])
+        og = json.load(open(ruta, encoding="utf-8"))
+        ofertas = og.get("todas") or og.get("ofertas", [])
         if not ofertas:
             continue
         dest = os.path.join(AQUI, "vuelos", slug(nombre))
         os.makedirs(dest, exist_ok=True)
         with open(os.path.join(dest, "index.html"), "w", encoding="utf-8") as f:
-            f.write(pagina(cod, nombre, ofertas, todas, indice["actualizado"]))
+            f.write(pagina(cod, nombre, ofertas, todas, indice["actualizado"], indice.get("paises"), indice.get("pais_origen", {}).get(cod, "")))
         urls.append((f"{SITIO}/vuelos/{slug(nombre)}/", "daily"))
     hoy = datetime.date.today().isoformat()
     with open(os.path.join(AQUI, "sitemap.xml"), "w", encoding="utf-8") as f:

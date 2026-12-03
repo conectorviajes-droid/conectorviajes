@@ -419,6 +419,43 @@ footer .links{display:grid;gap:6px;align-content:start}
 .of-big li{padding:6px 0;border-bottom:1px solid var(--line)}
 .of-big .comprar{display:block;text-align:center;background:var(--sun);color:#fff;font-weight:700;font-size:18px;padding:16px;border-radius:14px;text-decoration:none}
 .of-big .chica{color:var(--muted);font-size:13px;margin-top:10px}
+.of-card .ruta{font-size:12px;color:var(--accent);font-weight:600;margin:0 0 2px}
+/* ¿A dónde puedo ir? — todos los destinos desde tu ciudad, por país */
+.ex-bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px;margin-bottom:12px}
+.ex-bar label{display:grid;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.ex-bar select,.ex-bar input{all:unset;font:600 16px var(--font-body);color:var(--ink);width:100%;min-width:0}
+.ex-bar select{cursor:pointer}
+.ex-info{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+.ex-pais{border:1px solid var(--line);border-radius:16px;margin-bottom:10px;background:var(--surface);overflow:hidden}
+.ex-pais summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 16px;font-family:var(--font-body);font-weight:400;font-size:15px}
+.ex-pais summary::-webkit-details-marker{display:none}
+.ex-pais .fl{font-size:26px;line-height:1;flex:none}
+.ex-pais .nm{flex:1;min-width:0}
+.ex-pais .nm b{display:block;font-size:17px;font-family:var(--font-display)}
+.ex-pais .nm small{color:var(--muted);font-size:13px}
+.ex-pais .dsd{font:800 18px var(--font-display);color:var(--sun);white-space:nowrap}
+.ex-pais .dsd small{display:block;font:600 11px var(--font-body);color:var(--muted);text-align:right}
+.ex-ciudades{list-style:none;margin:0;padding:0 8px 8px}
+.ex-ciudades a{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;text-decoration:none;color:var(--ink);border-top:1px solid var(--line)}
+.ex-ciudades li:first-child a{border-top:none}
+.ex-ciudades a:hover{background:var(--soft)}
+.ex-ciudades .c{flex:1;min-width:0}
+.ex-ciudades .c b{display:block;font-size:15px}
+.ex-ciudades .c small{color:var(--muted);font-size:12.5px}
+.ex-ciudades .p{text-align:right;white-space:nowrap;font-weight:800;color:var(--ink)}
+.ex-ciudades .p small{display:block;font-weight:600;font-size:11px;color:var(--accent)}
+.ex-mas{all:unset;cursor:pointer;display:block;text-align:center;margin:14px auto 0;padding:10px 18px;border-radius:999px;border:1px solid var(--line);font-weight:600}
+.ex-vacio{color:var(--muted);padding:18px;text-align:center;border:1px dashed var(--line);border-radius:16px}
+@media (max-width:600px){.ex-bar{grid-template-columns:1fr}.ex-pais summary{padding:12px}}
+/* Buscador dentro del menú de destinos */
+.dm-buscar{position:sticky;top:-12px;z-index:2;background:var(--surface);margin-top:-12px;padding:12px 0 8px}
+.dm-buscar input{width:100%;box-sizing:border-box;font:600 16px var(--font-body);padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);outline:none}
+.dm-buscar input:focus{border-color:var(--accent);background:var(--surface)}
+.dm-pais{font-size:13px;font-weight:700;margin:10px 6px 4px;color:var(--ink)}
+.dm-mundo .dm-ico{background:var(--accent);font-size:18px}
+.tags-pais{grid-column:1/-1;font-family:var(--font-display);font-size:19px;margin:10px 0 -4px;display:flex;align-items:center;gap:8px}
+.tags-pais small{font:500 13px var(--font-body);color:var(--muted)}
+@media (max-width:760px){.dm-buscar{top:62px;margin-top:0;padding-top:0}}
 /* Idioma y moneda */
 .pref-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;font:600 14px/1 Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 .pref-btn:hover{border-color:var(--accent)}
@@ -505,6 +542,16 @@ document.head.appendChild(script);
     <div class="sec-head"><h2>🔥 Ofertas reales de hoy</h2><p>Vuelos ida y vuelta desde <span class="desde-txt">Buenos Aires</span>, encontrados en las últimas horas. Tocá y comprá en la página oficial.</p></div>
     <div class="of-grid" id="of-grid"></div>
     <p class="of-nota" id="of-nota"></p>
+  </section>
+
+  <section id="explorar">
+    <div class="sec-head"><h2>🌎 ¿A dónde puedo ir?</h2><p>Todos los destinos con vuelos desde tu ciudad, ordenados por país. Tocá un país para ver sus ciudades y precios.</p></div>
+    <div class="ex-bar">
+      <label><span class="label">✈ Salgo desde</span><select id="ex-desde" translate="no"><option>Cargando…</option></select></label>
+      <label><span class="label">🔎 Buscar país o ciudad</span><input id="ex-q" type="search" placeholder="Ej: Brasil, Madrid, Caribe…" autocomplete="off"></label>
+    </div>
+    <p class="ex-info" id="ex-info"></p>
+    <div id="ex-lista"><p class="ex-vacio">Cargando destinos…</p></div>
   </section>
 
   <section id="oferta" class="pantalla" hidden>
@@ -861,8 +908,10 @@ const enRegion = (d, r) => r === "Todos" || d.region === r;
 // Postales
 function pintarPostales(){
   $("#regions").innerHTML = regionPills("#regions", regionDest);
-  const todos = DESTINOS.filter(d => enRegion(d, regionDest));
-  $("#tags").innerHTML = todos.slice(0, verCuantos).map(d => `
+  const todos = DESTINOS.filter(d => enRegion(d, regionDest)).sort((a, b) => a.pais.localeCompare(b.pais, "es"));
+  const cuantos = {}; todos.forEach(d => cuantos[d.pais] = (cuantos[d.pais] || 0) + 1);
+  let ultimo = "";
+  $("#tags").innerHTML = todos.slice(0, verCuantos).map(d => (d.pais !== ultimo ? (ultimo = d.pais, `<h3 class="tags-pais">${d.pais} <small>${cuantos[d.pais]} ${cuantos[d.pais] === 1 ? "destino" : "destinos"}</small></h3>`) : "") + `
   <button class="tag" data-c="${d.ciudad}" aria-label="Planear viaje a ${d.ciudad}">
     <div class="art">${art(d)}<span class="iata">${d.iata}</span><span class="kind">${d.kind}</span></div>
     <div class="tag-body">
@@ -878,25 +927,55 @@ pintarPostales();
 // Menú de destinos para tocar
 const menu = document.createElement("div"); menu.className = "dest-menu"; menu.hidden = true;
 $(".pass").appendChild(menu);
+menu.innerHTML = `<div class="dm-head"><b>¿A dónde vas?</b><button type="button" class="dm-close" aria-label="Cerrar">✕</button></div>
+  <div class="dm-buscar"><input type="search" id="dm-q" placeholder="🔎 Buscá cualquier ciudad o país del mundo" autocomplete="off"></div><div class="dm-body"></div>`;
+const dmBody = menu.querySelector(".dm-body"), dmQ = menu.querySelector("#dm-q");
+const banderaDe = cc => cc && /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map(c => 127397 + c.charCodeAt(0))) : "🌐";
+let dmMundo = [], dmPedido = 0;
 function pintarMenu(filtro=""){
   const f = norm(filtro);
   const lista = DESTINOS.filter(d => !f || norm(d.ciudad).includes(f) || norm(d.pais).includes(f));
-  menu.innerHTML = `<div class="dm-head"><b>¿A dónde vas?</b><button type="button" class="dm-close" aria-label="Cerrar">✕</button></div><button type="button" class="dm-item dm-any" data-pick=""><span class="dm-ico">✦</span><span><b>No sé a dónde ir</b><small>Mostrame ideas para mis fechas</small></span></button>` +
+  const ya = new Set(lista.map(d => VUELO[d.iata] || d.iata));
+  const mundo = f ? dmMundo.filter(m => !ya.has(m.code)) : [];
+  dmBody.innerHTML = (f ? "" : `<button type="button" class="dm-item dm-any" data-pick=""><span class="dm-ico">✦</span><span><b>No sé a dónde ir</b><small>Mostrame ideas para mis fechas</small></span></button>`) +
     Object.keys(REGION).map(r => {
       const ds = lista.filter(d => d.region === r); if (!ds.length) return "";
-      return `<div class="dm-reg">${r}</div><div class="dm-grid">` + ds.map(d =>
-        `<button type="button" class="dm-item" data-pick="${d.ciudad}"><img src="${foto(d,160)}" alt="" loading="lazy"><span><b>${d.ciudad}</b><small>${d.pais}</small></span></button>`).join("") + `</div>`;
-    }).join("");
+      const paises = [...new Set(ds.map(d => d.pais))].sort((x, y) => x.localeCompare(y, "es"));
+      return `<div class="dm-reg">${r}</div>` + paises.map(p =>
+        `<div class="dm-pais">${p}</div><div class="dm-grid">` + ds.filter(d => d.pais === p).map(d =>
+          `<button type="button" class="dm-item" data-pick="${d.ciudad}"><img src="${foto(d,160)}" alt="" loading="lazy"><span><b>${d.ciudad}</b><small>${d.pais}</small></span></button>`).join("") + `</div>`).join("");
+    }).join("") +
+    (mundo.length ? `<div class="dm-reg">🌍 Vuelos a cualquier ciudad del mundo</div>` +
+      [...new Set(mundo.map(m => m.pais))].map(p => `<div class="dm-pais">${banderaDe(mundo.find(m => m.pais === p).cc)} ${esc(p)}</div><div class="dm-grid">` +
+        mundo.filter(m => m.pais === p).map(m => `<button type="button" class="dm-item dm-mundo" data-mundo="${m.code}" data-nombre="${esc(m.nombre)}, ${esc(m.pais)}"><span class="dm-ico">✈</span><span><b>${esc(m.nombre)}</b><small>${esc(m.pais)}</small></span></button>`).join("") + `</div>`).join("") : "") +
+    (f && !lista.length && !mundo.length ? `<p class="svc-intro" style="padding:12px 6px">Buscando "${esc(filtro)}" en todo el mundo…</p>` : "");
 }
+/* Cualquier ciudad del mundo (buscador público de Travelpayouts) */
+dmQ.addEventListener("input", () => {
+  const q = dmQ.value.trim(); dmMundo = []; pintarMenu(q);
+  if (q.length < 2) return;
+  const n = ++dmPedido;
+  clearTimeout(dmQ._t);
+  dmQ._t = setTimeout(() => {
+    fetch("https://autocomplete.travelpayouts.com/places2?locale=es&types[]=city&term=" + encodeURIComponent(q))
+      .then(r => r.ok ? r.json() : []).then(rs => {
+        if (n !== dmPedido) return;
+        dmMundo = (rs || []).slice(0, 12).map(x => ({code: x.code, nombre: x.name, pais: x.country_name || "", cc: x.country_code}));
+        pintarMenu(q);
+      }).catch(() => {});
+  }, 220);
+});
 const fondo = document.createElement("div"); fondo.className = "dm-fondo"; fondo.hidden = true; document.body.appendChild(fondo);
 const cerrarMenu = () => { menu.hidden = true; fondo.hidden = true; document.body.classList.remove("dm-abierto"); };
-const abrirMenu = () => { pintarMenu(""); menu.hidden = false; if (window.innerWidth <= 760){ fondo.hidden = false; document.body.classList.add("dm-abierto"); } $("#destino").blur(); };
+const abrirMenu = () => { dmQ.value = ""; dmMundo = []; pintarMenu(""); menu.hidden = false; menu.scrollTop = 0; if (window.innerWidth <= 760){ fondo.hidden = false; document.body.classList.add("dm-abierto"); } $("#destino").blur(); if (window.innerWidth > 760) setTimeout(() => dmQ.focus(), 30); };
 fondo.addEventListener("click", cerrarMenu);
 $("#destino").addEventListener("focus", abrirMenu);
 $("#destino").addEventListener("click", abrirMenu);
-menu.addEventListener("mousedown", e => e.preventDefault());
+menu.addEventListener("mousedown", e => { if (e.target !== dmQ) e.preventDefault(); });
 menu.addEventListener("click", e => {
   if (e.target.closest(".dm-close")){ cerrarMenu(); return; }
+  const mu = e.target.closest("[data-mundo]");
+  if (mu){ $("#destino").value = mu.dataset.nombre; setCode(mu.dataset.mundo); cerrarMenu(); verVuelosA(mu.dataset.mundo); return; }
   const it = e.target.closest("[data-pick]"); if (!it) return;
   $("#destino").value = it.dataset.pick; cerrarMenu();
   const d = it.dataset.pick && buscarDestino(it.dataset.pick); setCode(d ? d.iata : "???");
@@ -1086,12 +1165,13 @@ function buscar(){
 
 // Vuelos: tocar un destino y ver resultados (sin escribir)
 const ddmm = v => { const [y,m,d] = v.split("-"); return d + m; };
-function verVuelos(iata){
+function verVuelosA(codigo){
   if (!ent.value || !sal.value) ajustarSalida();
   const pax = Math.min(+$("#huespedes").value || 1, 9);
-  const q = (window.PREF ? PREF.desde : "BUE") + ddmm(ent.value) + VUELO[iata] + ddmm(sal.value) + pax;
+  const q = (window.PREF ? PREF.desde : "BUE") + ddmm(ent.value) + codigo + ddmm(sal.value) + pax;
   location.href = location.pathname + "?flightSearch=" + q + "#vuelos";
 }
+function verVuelos(iata){ verVuelosA(VUELO[iata] || iata); }
 function pintarVueloChips(){
   $("#vuelo-dest").innerHTML = DESTINOS.map(d => `<button type="button" class="dchip" data-volar="${d.iata}"><img src="${foto(d,120)}" alt="" loading="lazy">${d.ciudad}</button>`).join("");
   $("#vuelo-fechas-btn").textContent = `${$("#f-entrada").value || "—"} → ${$("#f-salida").value || "—"} · cambiar`;
@@ -1160,7 +1240,7 @@ document.addEventListener("click", ev => {
   const b = ev.target.closest("button[data-c]");
   if (b){ $("#destino").value = b.dataset.c; buscar(); }
 });
-/* Ofertas reales (ofertas.json se actualiza solo cada pocas horas) */
+/* Ofertas reales y "¿A dónde puedo ir?" (los datos se actualizan solos cada 6 horas) */
 (function(){
   const MES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
   const f = v => { const [y,m,d] = v.slice(0,10).split("-"); return `${+d} ${MES[m-1]}`; };
@@ -1169,67 +1249,126 @@ document.addEventListener("click", ev => {
   const fotoDe = o => { const d = porCodigo[o.d]; return d && FOTOS[d.iata] ? `https://images.unsplash.com/${FOTOS[d.iata]}?auto=format&fit=crop&w=700&q=75` : ""; };
   const nombre = o => (porCodigo[o.d] && porCodigo[o.d].ciudad) || o.ciudad || o.d;
   const hace = iso => { const h = Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 36e5)); return h < 24 ? `hace ${h} h` : `hace ${Math.round(h/24)} días`; };
-  let datos = null;
+  const bandera = cc => cc && /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map(c => 127397 + c.charCodeAt(0))) : "🌐";
+  const escTxt = n => n === 0 ? "sin escalas" : n === 1 ? "1 escala" : `${n} escalas`;
+  let ix = null, datos = null, og = null, ogKey = "";
   const cur = () => (window.PREF && PREF.cur) || "USD";
   const local = usd => {
-    const c = cur(), t = datos && datos.tasas && datos.tasas[c];
+    const c = cur(), t = ix && ix.tasas && ix.tasas[c];
     if (c === "USD" || !t) return null;
     try { return new Intl.NumberFormat("es-AR", {style: "currency", currency: c, maximumFractionDigits: 0}).format(Math.round(usd * t / (t > 100 ? 100 : 1)) * (t > 100 ? 100 : 1)); } catch(e){ return null; }
   };
   const precioGrande = o => local(o.precio) || `USD ${o.precio}`;
-  /* Comprar: abre los pasajes reales en el buscador de Conector (muestra la moneda local, también pesos);
-     de ahí la persona elige el pasaje y pasa a la agencia que lo vende */
+  const pais = cc => (ix && ix.paises && ix.paises[cc]) || "Otros destinos";
+  /* Comprar: abre los pasajes reales en el buscador de Conector (en la moneda de la persona) */
   const dm = v => v ? v.slice(8,10) + v.slice(5,7) : "";
-  const linkCompra = (o, og) => location.pathname + "?flightSearch=" + og + dm(o.ida) + o.d + dm(o.vuelta) + "1#vuelos";
-  function detalle(o, origen){
+  const linkCompra = (o, k) => location.pathname + "?flightSearch=" + k + dm(o.ida) + o.d + dm(o.vuelta) + "1#vuelos";
+  function detalle(o){
     const ft = fotoDe(o);
-    const escalas = o.escalas === 0 ? "Sin escalas" : o.escalas === 1 ? "1 escala" : `${o.escalas} escalas`;
     $("#of-detalle").innerHTML = `<div class="of-big">
       <div class="im" style="${ft ? `background-image:url('${ft}')` : ""}"></div>
-      <h2>${origen.nombre} → ${nombre(o)}</h2>
-      <div class="precio">${precioGrande(o)}</div><div class="chica">Ida y vuelta, por persona${local(o.precio) ? ` · aprox. USD ${o.precio}` : ""} · encontrado ${hace(datos.actualizado)}</div>
-      <ul><li>🛫 Ida: <b>${f(o.ida)}</b></li>${o.vuelta ? `<li>🛬 Vuelta: <b>${f(o.vuelta)}</b></li>` : ""}<li>✈️ ${escalas}${o.aerolinea ? " · " + o.aerolinea : ""}</li></ul>
-      <a class="comprar" href="${linkCompra(o, origen.codigo)}">Ver pasajes y comprar ✈</a>
+      <h2>${esc(og.nombre)} → ${esc(nombre(o))}</h2>
+      <div class="precio">${precioGrande(o)}</div><div class="chica">Ida y vuelta desde ${esc(og.nombre)}, por persona${local(o.precio) ? ` · aprox. USD ${o.precio}` : ""} · encontrado ${hace(ix.actualizado)}</div>
+      <ul><li>🛫 Ida: <b>${f(o.ida)}</b> (sale de ${esc(og.nombre)})</li>${o.vuelta ? `<li>🛬 Vuelta: <b>${f(o.vuelta)}</b> (vuelve desde ${esc(nombre(o))})</li>` : ""}<li>✈️ ${escTxt(o.escalas)[0].toUpperCase() + escTxt(o.escalas).slice(1)}${o.aerolinea ? " · " + o.aerolinea : ""}</li></ul>
+      <a class="comprar" href="${linkCompra(o, ogKey)}">Ver pasajes y comprar ✈</a>
       <p class="chica">Te mostramos los pasajes de esas fechas en tu moneda y elegís dónde comprarlo. El precio puede cambiar: es el último encontrado${local(o.precio) ? " y la conversión es aproximada" : ""}.</p>
     </div>`;
     $("#oferta").hidden = false; document.body.style.overflow = "hidden";
   }
   document.addEventListener("click", ev => {
     const c = ev.target.closest("button[data-of]");
-    if (c && datos){ const og = datos.origenes[c.dataset.og]; const o = og.ofertas[+c.dataset.of]; detalle(o, og); history.replaceState(null, "", "?oferta=" + c.dataset.og + "-" + o.d); return; }
+    if (c && og){ const o = og.ofertas[+c.dataset.of]; detalle(o); history.replaceState(null, "", "?oferta=" + ogKey + "-" + o.d); return; }
     if (ev.target.closest("[data-of-cerrar]")){ $("#oferta").hidden = true; document.body.style.overflow = ""; history.replaceState(null, "", location.pathname); }
   });
+
+  /* Tarjetas de "Ofertas reales de hoy" */
+  function pintarOfertas(){
+    document.querySelectorAll(".desde-txt").forEach(e => e.textContent = og.nombre);
+    $("#of-grid").innerHTML = og.ofertas.slice(0, 12).map((o, i) => { const ft = fotoDe(o); return `<button type="button" class="of-card" data-of="${i}">
+      <div class="im" style="${ft ? `background-image:url('${ft}')` : ""}"><div class="pr">${precioGrande(o)}<small>ida y vuelta</small></div></div>
+      <div class="tx"><span class="ruta">${esc(og.nombre)} → ${esc(nombre(o))}</span><b>${esc(nombre(o))}</b><span>${f(o.ida)}${o.vuelta ? " → " + f(o.vuelta) : ""} · ${escTxt(o.escalas)}</span></div></button>`; }).join("");
+    $("#of-nota").textContent = (local(100) ? `Precios por persona en ${cur()}, convertidos desde dólares` : `Precios por persona en dólares`) + `, actualizados ${hace(ix.actualizado)} (se renuevan solos cada 6 horas). Al comprar ves el precio exacto.`;
+    $("#ofertas").hidden = !og.ofertas.length;
+  }
+
+  /* ¿A dónde puedo ir? — todos los destinos desde la ciudad elegida, agrupados por país */
+  let verPaises = 12;
+  function pintarExplorar(){
+    const todas = og.todas || og.ofertas || [];
+    const q = norm($("#ex-q").value || "");
+    const lista = q ? todas.filter(o => norm(o.ciudad || "").includes(q) || norm(pais(o.pp)).includes(q) || norm(nombre(o)).includes(q)) : todas;
+    const grupos = {};
+    lista.forEach(o => (grupos[o.pp || ""] = grupos[o.pp || ""] || []).push(o));
+    const miPais = (ix.pais_origen || {})[ogKey];
+    const orden = Object.keys(grupos).sort((a, b) => (a !== miPais) - (b !== miPais) || grupos[a][0].precio - grupos[b][0].precio);
+    const nPaises = Object.keys(todas.reduce((m, o) => (m[o.pp] = 1, m), {})).length;
+    $("#ex-info").textContent = todas.length
+      ? `Desde ${og.nombre} hay vuelos a ${todas.length} destinos en ${nPaises} países. Precios ida y vuelta por persona, actualizados ${hace(ix.actualizado)}.`
+      : "";
+    if (!lista.length){
+      $("#ex-lista").innerHTML = `<p class="ex-vacio">${q ? `No encontramos "${esc($("#ex-q").value)}" desde ${esc(og.nombre)}. Probá con otro país o buscalo arriba en el buscador de vuelos, que tiene todas las ciudades del mundo.` : "Todavía no hay ofertas desde esta ciudad."}</p>`;
+      return;
+    }
+    const mostrar = q ? orden : orden.slice(0, verPaises);
+    $("#ex-lista").innerHTML = mostrar.map((cc, i) => {
+      const ds = grupos[cc];
+      return `<details class="ex-pais"${q || i < 2 ? " open" : ""}><summary>
+        <span class="fl">${bandera(cc)}</span>
+        <span class="nm"><b>${esc(pais(cc))}</b><small>${ds.length} ${ds.length === 1 ? "destino" : "destinos"}${cc === miPais ? " · tu país" : ""}</small></span>
+        <span class="dsd"><small>desde</small>${precioGrande(ds[0])}</span></summary>
+        <ul class="ex-ciudades">${ds.map(o => `<li><a href="${linkCompra(o, ogKey)}">
+          <span class="c"><b>✈ ${esc(nombre(o))}</b><small>${esc(og.nombre)} → ${esc(nombre(o))} · ${f(o.ida)}${o.vuelta ? " al " + f(o.vuelta) : ""} · ${escTxt(o.escalas)}</small></span>
+          <span class="p">${precioGrande(o)}<small>Ver pasajes ›</small></span></a></li>`).join("")}</ul></details>`;
+    }).join("") + (!q && orden.length > verPaises ? `<button type="button" class="ex-mas" id="ex-mas">Ver ${orden.length - verPaises} países más</button>` : "");
+  }
+  let tq = 0;
+  $("#ex-q").addEventListener("input", () => { clearTimeout(tq); tq = setTimeout(() => og && pintarExplorar(), 150); });
+  document.addEventListener("click", ev => { if (ev.target.closest("#ex-mas")){ verPaises += 12; pintarExplorar(); } });
+
+  /* Selector "Salgo desde": todas las ciudades de salida, agrupadas por país */
+  function pintarSelectorDesde(){
+    const po = ix.pais_origen || {};
+    const porPais = {};
+    Object.entries(ix.origenes).forEach(([k, n]) => (porPais[po[k] || ""] = porPais[po[k] || ""] || []).push([k, n]));
+    const miPais = (window.PREF && PREF.pais) || po[ogKey];
+    const paises = Object.keys(porPais).sort((a, b) => (a !== miPais) - (b !== miPais) || pais(a).localeCompare(pais(b), "es"));
+    $("#ex-desde").innerHTML = paises.map(cc => `<optgroup label="${bandera(cc)} ${esc(pais(cc))}">` +
+      porPais[cc].sort((a, b) => a[1].localeCompare(b[1], "es")).map(([k, n]) => `<option value="${k}"${k === ogKey ? " selected" : ""}>${esc(n)}</option>`).join("") + `</optgroup>`).join("");
+  }
+  $("#ex-desde").addEventListener("change", e => {
+    const k = e.target.value;
+    try { window.PREF.desde = k; const p = JSON.parse(localStorage.getItem("conector-pref") || "{}"); p.desde = k; localStorage.setItem("conector-pref", JSON.stringify(p)); } catch(err){}
+    verPaises = 12; cargar(k);
+  });
+
+  function cargar(k){
+    $("#ex-lista").innerHTML = `<p class="ex-vacio">Cargando destinos…</p>`;
+    return fetch("ofertas/" + k + ".json", {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(j => {
+      if (!j) return null;
+      og = j; ogKey = k; og.codigo = k; window.DESDE_NOMBRE = og.nombre;
+      pintarOfertas(); pintarSelectorDesde(); pintarExplorar();
+      return og;
+    });
+  }
+
   const pedida = (new URLSearchParams(location.search).get("oferta") || "").toUpperCase();
-  fetch("ofertas/index.json", {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(ix => {
-    if (!ix || !ix.origenes) return null;
+  fetch("ofertas/index.json", {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(j => {
+    if (!j || !j.origenes) return null;
+    ix = j;
     let k = (pedida.split("-")[0]) || (window.PREF && PREF.desde) || "BUE";
     if (!ix.origenes[k]) k = ix.origenes.BUE ? "BUE" : Object.keys(ix.origenes)[0];
-    return fetch("ofertas/" + k + ".json", {cache: "no-store"}).then(r => r.ok ? r.json() : null)
-      .then(og => og && {actualizado: ix.actualizado, tasas: ix.tasas, origenes: {[k]: og}});
-  }).then(j => {
-    if (!j || !j.origenes) return;
-    datos = j;
-    const ogKey = Object.keys(j.origenes)[0];
-    const og = j.origenes[ogKey];
-    og.codigo = ogKey;
-    if (!og || !og.ofertas.length) return;
-    document.querySelectorAll("#ofertas .desde-txt").forEach(e => e.textContent = og.nombre);
-    $("#of-grid").innerHTML = og.ofertas.slice(0, 12).map((o, i) => { const ft = fotoDe(o); return `<button type="button" class="of-card" data-og="${ogKey}" data-of="${i}">
-      <div class="im" style="${ft ? `background-image:url('${ft}')` : ""}"><div class="pr">${precioGrande(o)}<small>ida y vuelta</small></div></div>
-      <div class="tx"><b>${nombre(o)}</b><span>${f(o.ida)}${o.vuelta ? " → " + f(o.vuelta) : ""} · ${o.escalas === 0 ? "sin escalas" : o.escalas + " escala" + (o.escalas > 1 ? "s" : "")}</span></div></button>`; }).join("");
-    $("#of-nota").textContent = local(100) ? `Precios por persona en ${cur()}, convertidos desde dólares y actualizados ${hace(j.actualizado)}. Al comprar ves el precio exacto.` : `Precios por persona en dólares, actualizados ${hace(j.actualizado)}. Pueden cambiar al comprar.`;
-    $("#ofertas").hidden = false;
-    if (pedida){
-      const dest = pedida.split("-")[1];
-      const o = og.ofertas.find(x => x.d === dest);
-      if (o) detalle(o, og);
-      else if (dest){ // la oferta ya no está: mostramos la búsqueda en vivo de esa ruta
-        const n = new Date(); n.setDate(1); n.setMonth(n.getMonth() + 1);
-        const mm = String(n.getMonth() + 1).padStart(2, "0");
-        location.replace(location.pathname + "?flightSearch=" + ogKey + "15" + mm + dest + "28" + mm + "1#vuelos");
-      }
+    return cargar(k);
+  }).then(o => {
+    if (!o || !pedida) return;
+    const dest = pedida.split("-")[1];
+    const of = (og.todas || []).find(x => x.d === dest) || og.ofertas.find(x => x.d === dest);
+    if (of) detalle(of);
+    else if (dest){ // la oferta ya no está: mostramos la búsqueda en vivo de esa ruta
+      const n = new Date(); n.setDate(1); n.setMonth(n.getMonth() + 1);
+      const mm = String(n.getMonth() + 1).padStart(2, "0");
+      location.replace(location.pathname + "?flightSearch=" + ogKey + "15" + mm + dest + "28" + mm + "1#vuelos");
     }
-  }).catch(() => {});
+  }).catch(() => { $("#ex-lista").innerHTML = `<p class="ex-vacio">No pudimos cargar los destinos. Probá de nuevo en un rato.</p>`; });
 })();
 
 /* Buscador de vuelos: "negocios" -> "business" (el texto está dentro del buscador de Travelpayouts) */
