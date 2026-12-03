@@ -1336,7 +1336,19 @@ document.addEventListener("click", ev => {
   }
 
   /* ¿A dónde puedo ir? — todos los destinos desde la ciudad elegida, agrupados por país */
-  let verPaises = 12;
+  let verPaises = 12, exG = null;
+  /* Un país con sus ciudades (abierto o cerrado) */
+  function paisHTML(cc, abierto){
+    const ds = exG.grupos[cc];
+    return `<details class="ex-pais"${abierto ? " open" : ""}><summary>
+        <span class="fl">${bandera(cc)}</span>
+        <span class="nm"><b>${esc(pais(cc))}</b><small>${ds.length} ${ds.length === 1 ? "destino" : "destinos"}${cc === exG.miPais ? " · tu país" : ""}</small></span>
+        <span class="dsd"><small>desde</small>${precioGrande(ds[0])}</span></summary>
+        <ul class="ex-ciudades">${ds.map(o => `<li><a href="${linkCompra(o, ogKey)}">
+          <span class="c"><b>✈ ${esc(nombre(o))}</b><small>${esc(og.nombre)} → ${esc(nombre(o))} · ${f(o.ida)}${o.vuelta ? " al " + f(o.vuelta) : ""} · ${escTxt(o.escalas)}</small></span>
+          <span class="p">${precioGrande(o)}<small>Ver pasajes ›</small></span></a></li>`).join("")}</ul></details>`;
+  }
+  const botonMas = () => exG.orden.length > verPaises ? `<button type="button" class="ex-mas" id="ex-mas">Ver ${exG.orden.length - verPaises} países más</button>` : "";
   function pintarExplorar(){
     const todas = og.todas || og.ofertas || [];
     const q = norm($("#ex-q").value || "");
@@ -1353,21 +1365,21 @@ document.addEventListener("click", ev => {
       $("#ex-lista").innerHTML = `<p class="ex-vacio">${q ? `No encontramos "${esc($("#ex-q").value)}" desde ${esc(og.nombre)}. Probá con otro país o buscalo arriba en el buscador de vuelos, que tiene todas las ciudades del mundo.` : "Todavía no hay ofertas desde esta ciudad."}</p>`;
       return;
     }
+    exG = {grupos, orden, miPais};
     const mostrar = q ? orden : orden.slice(0, verPaises);
-    $("#ex-lista").innerHTML = mostrar.map((cc, i) => {
-      const ds = grupos[cc];
-      return `<details class="ex-pais"${q || i < 2 ? " open" : ""}><summary>
-        <span class="fl">${bandera(cc)}</span>
-        <span class="nm"><b>${esc(pais(cc))}</b><small>${ds.length} ${ds.length === 1 ? "destino" : "destinos"}${cc === miPais ? " · tu país" : ""}</small></span>
-        <span class="dsd"><small>desde</small>${precioGrande(ds[0])}</span></summary>
-        <ul class="ex-ciudades">${ds.map(o => `<li><a href="${linkCompra(o, ogKey)}">
-          <span class="c"><b>✈ ${esc(nombre(o))}</b><small>${esc(og.nombre)} → ${esc(nombre(o))} · ${f(o.ida)}${o.vuelta ? " al " + f(o.vuelta) : ""} · ${escTxt(o.escalas)}</small></span>
-          <span class="p">${precioGrande(o)}<small>Ver pasajes ›</small></span></a></li>`).join("")}</ul></details>`;
-    }).join("") + (!q && orden.length > verPaises ? `<button type="button" class="ex-mas" id="ex-mas">Ver ${orden.length - verPaises} países más</button>` : "");
+    $("#ex-lista").innerHTML = mostrar.map((cc, i) => paisHTML(cc, q || i < 2)).join("") + (q ? "" : botonMas());
   }
   let tq = 0;
   $("#ex-q").addEventListener("input", () => { clearTimeout(tq); tq = setTimeout(() => og && pintarExplorar(), 150); });
-  document.addEventListener("click", ev => { if (ev.target.closest("#ex-mas")){ verPaises += 12; pintarExplorar(); } });
+  /* "Ver más países": agrega los siguientes cerrados, sin tocar los que ya están (ni abrir/cerrar los de arriba) */
+  document.addEventListener("click", ev => {
+    const b = ev.target.closest("#ex-mas"); if (!b || !exG) return;
+    const nuevos = exG.orden.slice(verPaises, verPaises + 12);
+    verPaises += 12;
+    b.insertAdjacentHTML("beforebegin", nuevos.map(cc => paisHTML(cc, false)).join(""));
+    const mas = botonMas();
+    if (mas) b.outerHTML = mas; else b.remove();
+  });
 
   /* Selector "Salgo desde": todas las ciudades de salida, agrupadas por país */
   function pintarSelectorDesde(){
