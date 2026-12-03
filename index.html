@@ -149,7 +149,12 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;pa
 
 /* Boarding-pass search */
 .pass{margin-top:28px;background:var(--surface);border:1px solid var(--line);border-radius:18px;display:grid;grid-template-columns:1fr auto;overflow:hidden;box-shadow:0 18px 40px -28px rgba(14,42,51,.45)}
-.pass form{display:grid;grid-template-columns:2fr 1fr 1fr 1fr}
+.pass form{display:grid;grid-template-columns:1.3fr 2fr 1fr 1fr 1fr}
+.field.desde select{cursor:pointer;text-overflow:ellipsis}
+.of-card.recontra{outline:2px solid var(--sun)}
+.of-card .rc{display:inline-block;background:var(--sun);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;margin:0 0 4px}
+.of-vacio{grid-column:1/-1;background:var(--bg);border:1px dashed var(--line);border-radius:18px;padding:18px;margin:0}
+.of-vacio .btn{margin-top:10px}
 .field{padding:16px 18px;border-right:1px dashed var(--line);display:grid;gap:4px;min-width:0}
 .field input,.field select{border:0;background:transparent;padding:0;font-size:16px;font-weight:600;width:100%;outline:none;min-width:0}
 .field input::placeholder{color:var(--muted);font-weight:500}
@@ -376,7 +381,7 @@ footer .links{display:grid;gap:6px;align-content:start}
   .pass{grid-template-columns:1fr}
   .pass form{grid-template-columns:1fr 1fr}
   .field{border-bottom:1px dashed var(--line)}
-  .field.dest{grid-column:1/-1}
+  .field.dest,.field.desde{grid-column:1/-1}
   .stub::before{display:none}
   .tags{grid-template-columns:repeat(2,1fr)}
   .steps{grid-template-columns:1fr}
@@ -518,12 +523,15 @@ document.head.appendChild(script);
     </div>
     <div class="scene" aria-hidden="true">
       <img src="https://images.unsplash.com/photo-1729530687669-9cc04a5e6f63?auto=format&fit=crop&w=1200&q=80" alt="" fetchpriority="high">
-      <div class="ticket"><div><div class="label">Desde</div><b>EZE</b></div><span class="arrow">→</span><div><div class="label">Hacia</div><b id="ticket-to">CUN</b></div></div>
+      <div class="ticket"><div><div class="label">Desde</div><b id="ticket-from">BUE</b></div><span class="arrow">→</span><div><div class="label">Hacia</div><b id="ticket-to">CUN</b></div></div>
     </div>
   </div>
 
   <div class="pass">
     <form id="buscador" novalidate>
+      <label class="field desde"><span class="label">Desde</span>
+        <select id="h-desde" translate="no" aria-label="Ciudad de salida"><option>Buenos Aires</option></select>
+      </label>
       <label class="field dest"><span class="label">Destino</span>
         <input id="destino" placeholder="Elegí un destino" autocomplete="off" readonly inputmode="none">
       </label>
@@ -535,11 +543,11 @@ document.head.appendChild(script);
       </label>
       <div class="field-error" id="form-error" hidden></div>
     </form>
-    <div class="stub"><button type="submit" form="buscador">Planear viaje<small id="stub-code">EZE → ???</small></button></div>
+    <div class="stub"><button type="submit" form="buscador">Planear viaje<small id="stub-code">BUE → ???</small></button></div>
   </div>
 
   <section id="ofertas" hidden>
-    <div class="sec-head"><h2>🔥 Ofertas reales de hoy</h2><p>Vuelos ida y vuelta desde <span class="desde-txt">Buenos Aires</span>, encontrados en las últimas horas. Tocá y comprá en la página oficial.</p></div>
+    <div class="sec-head"><h2 id="of-titulo">🔥 Ofertas reales de hoy</h2><p id="of-sub">Vuelos ida y vuelta desde <span class="desde-txt">Buenos Aires</span>, encontrados en las últimas horas. Tocá y comprá en la página oficial.</p></div>
     <div class="of-grid" id="of-grid"></div>
     <p class="of-nota" id="of-nota"></p>
   </section>
@@ -1048,7 +1056,13 @@ if (window.flatpickr){
 const norm = t => t.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
 const buscarDestino = q => DESTINOS.find(d => norm(d.ciudad).includes(norm(q)) || norm(d.iata) === norm(q));
 
-function setCode(code){ $("#stub-code").textContent = "EZE → " + code; if (code !== "???") $("#ticket-to").textContent = code; }
+function setCode(code){
+  const o = (window.PREF && PREF.desde) || "BUE";
+  $("#stub-code").textContent = o + " → " + code; $("#ticket-from").textContent = o;
+  if (code !== "???") $("#ticket-to").textContent = code;
+  /* Ofertas: solo las de la ciudad elegida */
+  if (window.filtrarOfertas) window.filtrarOfertas(code === "???" ? "" : (VUELO[code] || code), $("#destino").value);
+}
 $("#destino").addEventListener("input", () => {
   const q = $("#destino").value; const d = q && buscarDestino(q);
   setCode(d ? d.iata : "???"); $("#form-error").hidden = true;
@@ -1277,16 +1291,46 @@ document.addEventListener("click", ev => {
   }
   document.addEventListener("click", ev => {
     const c = ev.target.closest("button[data-of]");
-    if (c && og){ const o = og.ofertas[+c.dataset.of]; detalle(o); history.replaceState(null, "", "?oferta=" + ogKey + "-" + o.d); return; }
+    if (c && og){ const o = mostradas[+c.dataset.of]; detalle(o); history.replaceState(null, "", "?oferta=" + ogKey + "-" + o.d); return; }
     if (ev.target.closest("[data-of-cerrar]")){ $("#oferta").hidden = true; document.body.style.overflow = ""; history.replaceState(null, "", location.pathname); }
   });
 
   /* Tarjetas de "Ofertas reales de hoy" */
+  let filtro = "", filtroNombre = "", mostradas = [];
+  window.filtrarOfertas = (codigo, txt) => { filtro = codigo || ""; filtroNombre = (txt || "").split(",")[0]; if (og) pintarOfertas(); };
+  /* "Recontra oferta": mucho más barata que los otros vuelos a ese mismo país (máximo 1) */
+  function recontra(todas){
+    const grupos = {};
+    todas.forEach(o => (grupos[o.pp] = grupos[o.pp] || []).push(o.precio));
+    const cands = todas.filter(o => {
+      const ps = (grupos[o.pp] || []).slice().sort((a, b) => a - b);
+      return o.d !== filtro && ps.length >= 5 && o.precio <= ps[Math.floor(ps.length / 2)] * 0.3;
+    });
+    return cands.slice(0, 1).map(o => Object.assign({}, o, {recontra: true}));
+  }
+  const tarjeta = (o, i) => { const ft = fotoDe(o); return `<button type="button" class="of-card${o.recontra ? " recontra" : ""}" data-of="${i}">
+      <div class="im" style="${ft ? `background-image:url('${ft}')` : ""}"><div class="pr">${precioGrande(o)}<small>ida y vuelta</small></div></div>
+      <div class="tx">${o.recontra ? `<span class="rc">🔥 Recontra oferta</span>` : ""}<span class="ruta">${esc(og.nombre)} → ${esc(nombre(o))}</span><b>${esc(nombre(o))}</b><span>${f(o.ida)}${o.vuelta ? " → " + f(o.vuelta) : ""} · ${escTxt(o.escalas)}</span>${o.recontra ? `<span>No la pediste, pero está mucho más barata que lo normal para ${esc(pais(o.pp))}.</span>` : ""}</div></button>`; };
+  /* Tarjetas de "Ofertas reales de hoy" */
   function pintarOfertas(){
     document.querySelectorAll(".desde-txt").forEach(e => e.textContent = og.nombre);
-    $("#of-grid").innerHTML = og.ofertas.slice(0, 12).map((o, i) => { const ft = fotoDe(o); return `<button type="button" class="of-card" data-of="${i}">
-      <div class="im" style="${ft ? `background-image:url('${ft}')` : ""}"><div class="pr">${precioGrande(o)}<small>ida y vuelta</small></div></div>
-      <div class="tx"><span class="ruta">${esc(og.nombre)} → ${esc(nombre(o))}</span><b>${esc(nombre(o))}</b><span>${f(o.ida)}${o.vuelta ? " → " + f(o.vuelta) : ""} · ${escTxt(o.escalas)}</span></div></button>`; }).join("");
+    const todas = og.todas || og.ofertas;
+    const conFiltro = filtro && filtro !== ogKey;
+    if (conFiltro){
+      const exactas = todas.filter(o => o.d === filtro);
+      const dn = exactas.length ? nombre(exactas[0]) : ((porCodigo[filtro] && porCodigo[filtro].ciudad) || filtroNombre || filtro);
+      mostradas = exactas.concat(recontra(todas));
+      $("#of-titulo").textContent = `✈ Vuelos ${og.nombre} → ${dn}`;
+      $("#of-sub").textContent = exactas.length
+        ? `Solo vuelos de ${og.nombre} a ${dn}, el precio más barato encontrado en las últimas horas.`
+        : `Todavía no tenemos un precio guardado de ${og.nombre} a ${dn}.`;
+      $("#of-grid").innerHTML = (exactas.length ? "" : `<p class="of-vacio">Buscalo con tus fechas y te mostramos todos los pasajes de ${esc(og.nombre)} a ${esc(dn)} con precios reales.<br><button type="button" class="btn btn-vuelo" data-volar="${esc(filtro)}">✈ Ver vuelos ${esc(og.nombre)} → ${esc(dn)}</button></p>`) + mostradas.map(tarjeta).join("");
+    } else {
+      mostradas = og.ofertas.slice(0, 12);
+      $("#of-titulo").textContent = "🔥 Ofertas reales de hoy";
+      $("#of-sub").textContent = `Vuelos ida y vuelta desde ${og.nombre}, encontrados en las últimas horas. Tocá y comprá en la página oficial.`;
+      $("#of-grid").innerHTML = mostradas.map(tarjeta).join("");
+    }
     $("#of-nota").textContent = (local(100) ? `Precios por persona en ${cur()}, convertidos desde dólares` : `Precios por persona en dólares`) + `, actualizados ${hace(ix.actualizado)} (se renuevan solos cada 6 horas). Al comprar ves el precio exacto.`;
     $("#ofertas").hidden = !og.ofertas.length;
   }
@@ -1332,14 +1376,17 @@ document.addEventListener("click", ev => {
     Object.entries(ix.origenes).forEach(([k, n]) => (porPais[po[k] || ""] = porPais[po[k] || ""] || []).push([k, n]));
     const miPais = (window.PREF && PREF.pais) || po[ogKey];
     const paises = Object.keys(porPais).sort((a, b) => (a !== miPais) - (b !== miPais) || pais(a).localeCompare(pais(b), "es"));
-    $("#ex-desde").innerHTML = paises.map(cc => `<optgroup label="${bandera(cc)} ${esc(pais(cc))}">` +
+    const html = paises.map(cc => `<optgroup label="${bandera(cc)} ${esc(pais(cc))}">` +
       porPais[cc].sort((a, b) => a[1].localeCompare(b[1], "es")).map(([k, n]) => `<option value="${k}"${k === ogKey ? " selected" : ""}>${esc(n)}</option>`).join("") + `</optgroup>`).join("");
+    $("#ex-desde").innerHTML = html; $("#h-desde").innerHTML = html;
   }
-  $("#ex-desde").addEventListener("change", e => {
+  const cambiarDesde = e => {
     const k = e.target.value;
     try { window.PREF.desde = k; const p = JSON.parse(localStorage.getItem("conector-pref") || "{}"); p.desde = k; localStorage.setItem("conector-pref", JSON.stringify(p)); } catch(err){}
-    verPaises = 12; cargar(k);
-  });
+    verPaises = 12; cargar(k).then(() => { const c = $("#stub-code").textContent.split("→ ")[1] || "???"; $("#stub-code").textContent = k + " → " + c; $("#ticket-from").textContent = k; });
+  };
+  $("#ex-desde").addEventListener("change", cambiarDesde);
+  $("#h-desde").addEventListener("change", cambiarDesde);
 
   function cargar(k){
     $("#ex-lista").innerHTML = `<p class="ex-vacio">Cargando destinos…</p>`;
@@ -1355,7 +1402,10 @@ document.addEventListener("click", ev => {
   fetch("ofertas/index.json", {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(j => {
     if (!j || !j.origenes) return null;
     ix = j;
-    let k = (pedida.split("-")[0]) || (window.PREF && PREF.desde) || "BUE";
+    const fs = (new URLSearchParams(location.search).get("flightSearch") || "").replace(/\s/g, "").toUpperCase();
+    const fsM = fs.match(/^([A-Z]{3})\d{4}([A-Z]{3})/);
+    if (fsM){ filtro = fsM[2]; }
+    let k = (pedida.split("-")[0]) || (fsM && ix.origenes[fsM[1]] ? fsM[1] : "") || (window.PREF && PREF.desde) || "BUE";
     if (!ix.origenes[k]) k = ix.origenes.BUE ? "BUE" : Object.keys(ix.origenes)[0];
     return cargar(k);
   }).then(o => {
